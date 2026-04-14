@@ -51,7 +51,6 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.SequentialCommandGroup;
-import edu.wpi.first.wpilibj2.command.Subsystem;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
@@ -79,9 +78,10 @@ import frc.robot.subsystems.PoseEstimatorSubsystem;
 import frc.robot.subsystems.ShooterSubsystem;
 import frc.robot.subsystems.SparkAnglePositionSubsystem;
 import frc.robot.subsystems.SparkFollowerSubsystem;
-import frc.robot.subsystems.WLEDSubsystem;
 import frc.robot.subsystems.SwerveDrivetrainSubsystem;
 import frc.robot.utility.GameplayDashboard;
+import frc.kauaibots.subsystems.wled.WLEDConfig;
+import frc.kauaibots.subsystems.wled.WLEDSubsystem;
 
 // For tuning see https://phoenixpro-documentation--161.org.readthedocs.build/en/161/docs/application-notes/manual-pid-tuning.html
 // Clockwise positive on Left flywheel
@@ -99,7 +99,7 @@ import frc.robot.utility.GameplayDashboard;
 // 0.11599 Kv rotation
 // 0.021855 Ka rotation
 
-public class RobotContainer implements Subsystem {
+public class RobotContainer {
     private final static float REMEMBER_TO_SET_CURRENTLY_0 = 0f;
     private final static float REMEMBER_TO_TUNE_CURRENTLY_1 = 1f;
     
@@ -115,6 +115,7 @@ public class RobotContainer implements Subsystem {
     private static final double DRIVE_TUNING_LOW_SPEED_METERS_PER_SECOND = 1.0;
     private static final double DRIVE_TUNING_HIGH_SPEED_METERS_PER_SECOND = 2.0;
     private static final double DRIVE_TUNING_ROTATION_RADIANS_PER_SECOND = Math.PI / 2.0;
+    private static final WLEDConfig WLED_CONFIG = new WLEDConfig("10.24.65.13", 4048, 32, 16, 8);
 
     private static enum MotorData {
         RIGHT_FLYWHEEL(42, "Right Flywheel Kraken x60"),
@@ -168,7 +169,7 @@ public class RobotContainer implements Subsystem {
     public final CommandSwerveDrivetrain drivetrain = TunerConstants.createDrivetrain();
     
     private final BatteryMonitorSubsystem batteryMontior = new BatteryMonitorSubsystem();
-    public final WLEDSubsystem wled = new WLEDSubsystem();
+    public final WLEDSubsystem wled = new WLEDSubsystem(WLED_CONFIG);
     private final Command showLights = wled.showMarquee( Filesystem.getDeployDirectory().getAbsolutePath() + File.separator + "Sprite-0001.bmp");
     private final Command showStatic = wled.showMarquee(Filesystem.getDeployDirectory().getAbsolutePath() + File.separator + "Sprite-0002.bmp");
     private final Command show2465 = wled.showMarquee(Filesystem.getDeployDirectory().getAbsolutePath() + File.separator + "2465.bmp");

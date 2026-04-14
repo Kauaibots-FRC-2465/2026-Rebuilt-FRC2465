@@ -1,4 +1,4 @@
-package frc.robot.subsystems;
+package frc.kauaibots.subsystems.wled;
 
 import java.awt.AlphaComposite;
 import java.awt.Graphics2D;
@@ -10,6 +10,7 @@ import java.net.DatagramSocket;
 import java.net.InetAddress;
 import java.net.SocketException;
 import java.net.UnknownHostException;
+import java.util.Arrays;
 import java.util.Iterator;
 
 import javax.imageio.ImageIO;
@@ -19,19 +20,14 @@ import javax.imageio.metadata.IIOMetadataNode;
 import javax.imageio.stream.ImageInputStream;
 
 import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.Filesystem;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.CommandScheduler;
-import edu.wpi.first.wpilibj2.command.Subsystem;
+import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
-public class WLEDSubsystem implements Subsystem {
-    private static final String IP_ADDRESS = "10.24.65.13";
-    private static final int DDP_PORT = 4048;
-    private static final int WIDTH = 32;
-    private static final int MAX_HEIGHT = 8;
-    private static final int HEIGHT = 16;
+public class WLEDSubsystem extends SubsystemBase {
     private static final int CHANNELS = 4;
+
+    private final WLEDConfig config;
 
     private final DatagramSocket socket;
 
@@ -68,6 +64,10 @@ public class WLEDSubsystem implements Subsystem {
 
         public double getFrameDisplayDurationSeconds(int frameIndex) {
             return frameDisplayDurationsSeconds[frameIndex];
+        }
+
+        byte[] getPacketDataCopy(int packetIndex) {
+            return Arrays.copyOf(packets[packetIndex].getData(), packets[packetIndex].getLength());
         }
 
         private boolean isEmpty() {
@@ -127,13 +127,17 @@ public class WLEDSubsystem implements Subsystem {
     }
 
     private static final class GifCompositeState {
-        private final BufferedImage canvas = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_ARGB);
+        private final BufferedImage canvas;
         private GifFrameMetadata previousFrameMetadata;
         private BufferedImage restoreToPreviousSnapshot;
+
+        private GifCompositeState(int width, int height) {
+            this.canvas = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        }
     }
 
-    public WLEDSubsystem() {
-        CommandScheduler.getInstance().registerSubsystem(this);
+    public WLEDSubsystem(WLEDConfig config) {
+        this.config = config;
 
         DatagramSocket createdSocket = null;
         try {
@@ -195,15 +199,15 @@ public class WLEDSubsystem implements Subsystem {
         try {
             BufferedImage image = readImage(path);
             int realWidth = image.getWidth();
-            if (realWidth % WIDTH != 0) {
+            if (realWidth % config.width() != 0) {
                 throw new BadImageFormatException(
-                        "Animation width must be an integer multiple of " + WIDTH + " pixels.");
+                        "Animation width must be an integer multiple of " + config.width() + " pixels.");
             }
             byte[][][] imageData = getImageData(image);
-            int frameCount = realWidth / WIDTH;
+            int frameCount = realWidth / config.width();
             return buildPlaybackPackets(
                     frameCount,
-                    frameIndex -> new FrameData(extractClippedFrame(imageData, frameIndex * WIDTH), 0.0));
+                    frameIndex -> new FrameData(extractClippedFrame(imageData, frameIndex * config.width()), 0.0));
         } catch (BadImageFormatException | IOException e) {
             return reportPreparationFailure("animation", path, e);
         }
@@ -241,7 +245,7 @@ public class WLEDSubsystem implements Subsystem {
                     throw new BadImageFormatException("GIF contains no frames.");
                 }
 
-                GifCompositeState compositeState = new GifCompositeState();
+                GifCompositeState compositeState = new GifCompositeState(config.width(), config.height());
                 return buildPlaybackPackets(
                         frameCount,
                         frameIndex -> buildCompositedGifFrame(imageReader, frameIndex, compositeState));
@@ -309,31 +313,31 @@ public class WLEDSubsystem implements Subsystem {
     }
 
     private DatagramPacket[] buildPacketsForFrame(byte[][][] matrix) throws UnknownHostException {
-        int packetsPerFrame = (matrix.length + MAX_HEIGHT - 1) / MAX_HEIGHT;
+        int packetsPerFrame = (matrix.length + config.rowsPerPacket() - 1) / config.rowsPerPacket();
         DatagramPacket[] packets = new DatagramPacket[packetsPerFrame];
-        InetAddress address = InetAddress.getByName(IP_ADDRESS);
+        InetAddress address = InetAddress.getByName(config.controllerAddress());
 
         for (int packetIndex = 0; packetIndex < packetsPerFrame; packetIndex++) {
-            byte[] payload = new byte[10 + (WIDTH * MAX_HEIGHT * CHANNELS)];
+            byte[] payload = new byte[10 + (config.width() * config.rowsPerPacket() * CHANNELS)];
             payload[0] = 0b01000001;
             payload[1] = 0b00000001;
             payload[2] = 0b00011011;
             payload[3] = 0b00000001;
 
-            int offset = WIDTH * MAX_HEIGHT * CHANNELS * packetIndex;
+            int offset = config.width() * config.rowsPerPacket() * CHANNELS * packetIndex;
             payload[4] = (byte) ((offset >> 24) & 0xFF);
             payload[5] = (byte) ((offset >> 16) & 0xFF);
             payload[6] = (byte) ((offset >> 8) & 0xFF);
             payload[7] = (byte) (offset & 0xFF);
 
-            int dataLength = WIDTH * MAX_HEIGHT * CHANNELS;
+            int dataLength = config.width() * config.rowsPerPacket() * CHANNELS;
             payload[8] = (byte) ((dataLength >> 8) & 0xFF);
             payload[9] = (byte) (dataLength & 0xFF);
 
             int bufferOffset = 9;
-            for (int y = 0; y < MAX_HEIGHT; y++) {
-                for (int x = 0; x < WIDTH; x++) {
-                    int sourceY = y + (packetIndex * MAX_HEIGHT);
+            for (int y = 0; y < config.rowsPerPacket(); y++) {
+                for (int x = 0; x < config.width(); x++) {
+                    int sourceY = y + (packetIndex * config.rowsPerPacket());
                     if (sourceY < matrix.length) {
                         payload[++bufferOffset] = matrix[sourceY][x][1];
                         payload[++bufferOffset] = matrix[sourceY][x][2];
@@ -343,7 +347,7 @@ public class WLEDSubsystem implements Subsystem {
                 }
             }
 
-            packets[packetIndex] = new DatagramPacket(payload, payload.length, address, DDP_PORT);
+            packets[packetIndex] = new DatagramPacket(payload, payload.length, address, config.ddpPort());
         }
 
         return packets;
@@ -354,8 +358,8 @@ public class WLEDSubsystem implements Subsystem {
         if (image == null) {
             throw new BadImageFormatException("Unsupported image format or file not found.");
         }
-        if (image.getHeight() < HEIGHT) {
-            throw new BadImageFormatException("Image height must be at least " + HEIGHT + " pixels.");
+        if (image.getHeight() < config.height()) {
+            throw new BadImageFormatException("Image height must be at least " + config.height() + " pixels.");
         }
         return image;
     }
@@ -371,9 +375,9 @@ public class WLEDSubsystem implements Subsystem {
 
         int logicalScreenWidth = Integer.parseInt(logicalScreenDescriptor.getAttribute("logicalScreenWidth"));
         int logicalScreenHeight = Integer.parseInt(logicalScreenDescriptor.getAttribute("logicalScreenHeight"));
-        if (logicalScreenWidth != WIDTH || logicalScreenHeight != HEIGHT) {
+        if (logicalScreenWidth != config.width() || logicalScreenHeight != config.height()) {
             throw new BadImageFormatException(
-                    "GIF logical screen must be exactly " + WIDTH + "x" + HEIGHT + " pixels.");
+                    "GIF logical screen must be exactly " + config.width() + "x" + config.height() + " pixels.");
         }
     }
 
@@ -452,10 +456,11 @@ public class WLEDSubsystem implements Subsystem {
         }
         if (metadata.left < 0
                 || metadata.top < 0
-                || metadata.left + metadata.width > WIDTH
-                || metadata.top + metadata.height > HEIGHT) {
+                || metadata.left + metadata.width > config.width()
+                || metadata.top + metadata.height > config.height()) {
             throw new BadImageFormatException(
-                    "GIF frame " + frameIndex + " extends outside the " + WIDTH + "x" + HEIGHT + " canvas.");
+                    "GIF frame " + frameIndex + " extends outside the " + config.width() + "x" + config.height()
+                            + " canvas.");
         }
     }
 
@@ -492,10 +497,10 @@ public class WLEDSubsystem implements Subsystem {
 
     private byte[][][] getImageData(BufferedImage image) {
         int realWidth = image.getWidth();
-        byte[][][] buffer = new byte[HEIGHT][realWidth][CHANNELS];
+        byte[][][] buffer = new byte[config.height()][realWidth][CHANNELS];
 
         for (int w = 0; w < realWidth; ++w) {
-            for (int h = 0; h < HEIGHT; ++h) {
+            for (int h = 0; h < config.height(); ++h) {
                 int hexcode = image.getRGB(w, h);
                 int red = (hexcode >> 16) & 0xFF;
                 int green = (hexcode >> 8) & 0xFF;
@@ -517,10 +522,10 @@ public class WLEDSubsystem implements Subsystem {
 
     private byte[][][] extractWrappedFrame(byte[][][] imageData, int startX) {
         int realWidth = imageData[0].length;
-        byte[][][] frame = new byte[HEIGHT][WIDTH][CHANNELS];
+        byte[][][] frame = new byte[config.height()][config.width()][CHANNELS];
 
-        for (int y = 0; y < HEIGHT; y++) {
-            for (int x = 0; x < WIDTH; x++) {
+        for (int y = 0; y < config.height(); y++) {
+            for (int x = 0; x < config.width(); x++) {
                 int sourceX = (startX + x) % realWidth;
                 copyPixel(imageData, frame, y, sourceX, x);
             }
@@ -531,10 +536,10 @@ public class WLEDSubsystem implements Subsystem {
 
     private byte[][][] extractClippedFrame(byte[][][] imageData, int startX) {
         int realWidth = imageData[0].length;
-        byte[][][] frame = new byte[HEIGHT][WIDTH][CHANNELS];
+        byte[][][] frame = new byte[config.height()][config.width()][CHANNELS];
 
-        for (int y = 0; y < HEIGHT; y++) {
-            for (int x = 0; x < WIDTH; x++) {
+        for (int y = 0; y < config.height(); y++) {
+            for (int x = 0; x < config.width(); x++) {
                 int sourceX = startX + x;
                 if (sourceX < realWidth) {
                     copyPixel(imageData, frame, y, sourceX, x);
