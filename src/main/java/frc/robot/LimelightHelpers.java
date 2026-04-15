@@ -612,11 +612,6 @@ public class LimelightHelpers {
 
     private static ObjectMapper mapper;
 
-    /**
-     * Print JSON Parse time to the console in milliseconds
-     */
-    static boolean profileJSON = false;
-
     static final String sanitizeName(String name) {
         if (name == "" || name == null) {
             return "limelight";
@@ -1640,9 +1635,6 @@ public class LimelightHelpers {
         long end = System.nanoTime();
         double millis = (end - start) * .000001;
         results.latency_jsonParse = millis;
-        if (profileJSON) {
-            System.out.printf("lljson: %.2f\r\n", millis);
-        }
 
         return results;
     }

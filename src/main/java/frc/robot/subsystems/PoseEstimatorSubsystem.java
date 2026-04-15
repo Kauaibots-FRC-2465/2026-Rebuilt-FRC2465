@@ -19,8 +19,7 @@ import edu.wpi.first.networktables.StructPublisher;
 import edu.wpi.first.units.measure.Time;
 import edu.wpi.first.wpilibj.RobotController;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import frc.robot.utility.RingBuffer;
-import frc.robot.utility.SlowCallMonitor;
+import frc.kauaibots.utilities.RingBuffer;
 
 /**
  * A high-fidelity, latency-compensated pose estimator designed to serve as the
@@ -87,10 +86,6 @@ import frc.robot.utility.SlowCallMonitor;
  * update odometry in a supplier method.)
  */
 public class PoseEstimatorSubsystem extends SubsystemBase {
-    private static final double SLOW_PERIODIC_THRESHOLD_MS = 4.0;
-    private static final double SLOW_ODOMETRY_THRESHOLD_MS = 2.0;
-    private static final double SLOW_VISION_THRESHOLD_MS = 2.0;
-    private static final double SLOW_PREDICTION_THRESHOLD_MS = 3.0;
     private static final int MAX_CONSECUTIVE_INVALID_ODOMETRY_CYCLES_BEFORE_CLEAR = 3;
     private static final long MAX_PREDICTION_ODOMETRY_GAP_MICROS = 200_000L;
 
@@ -349,18 +344,13 @@ public class PoseEstimatorSubsystem extends SubsystemBase {
     @Override
     public void periodic() {
         invalidatePredictionCache();
-        long periodicStartMicros = SlowCallMonitor.nowMicros();
-        long odometryMicros = 0L;
-        long visionMicros = 0L;
         boolean odometryValid = odometryIsValidSupplier.getAsBoolean();
         boolean visionValid = visionIsValidSupplier.getAsBoolean();
         lastOdometryValid = odometryValid;
 
         if (odometryValid) {
             consecutiveInvalidOdometryCycles = 0;
-            long odometryStartMicros = SlowCallMonitor.nowMicros();
             updateOdometry();
-            odometryMicros = SlowCallMonitor.nowMicros() - odometryStartMicros;
         } else {
             consecutiveInvalidOdometryCycles++;
             if (consecutiveInvalidOdometryCycles >= MAX_CONSECUTIVE_INVALID_ODOMETRY_CYCLES_BEFORE_CLEAR) {
@@ -372,25 +362,7 @@ public class PoseEstimatorSubsystem extends SubsystemBase {
         }
 
         if (visionValid) {
-            long visionStartMicros = SlowCallMonitor.nowMicros();
             fuseVision();
-            visionMicros = SlowCallMonitor.nowMicros() - visionStartMicros;
-        }
-
-        long totalMicros = SlowCallMonitor.nowMicros() - periodicStartMicros;
-        if (SlowCallMonitor.isSlow(totalMicros, SLOW_PERIODIC_THRESHOLD_MS)
-                || SlowCallMonitor.isSlow(odometryMicros, SLOW_ODOMETRY_THRESHOLD_MS)
-                || SlowCallMonitor.isSlow(visionMicros, SLOW_VISION_THRESHOLD_MS)) {
-            SlowCallMonitor.print(
-                    "PoseEstimatorSubsystem.periodic",
-                    totalMicros,
-                    String.format(
-                            "updateOdometry=%.3f ms fuseVision=%.3f ms odometryValid=%s visionValid=%s historySize=%d",
-                            SlowCallMonitor.toMillis(odometryMicros),
-                            SlowCallMonitor.toMillis(visionMicros),
-                            Boolean.toString(odometryValid),
-                            Boolean.toString(visionValid),
-                            odometryHistory.size()));
         }
     }
 
@@ -736,7 +708,6 @@ public class PoseEstimatorSubsystem extends SubsystemBase {
     }
 
     public boolean getPredictedFusedState(double lookaheadSeconds, PredictedFusedState out) {
-        long predictionStartMicros = SlowCallMonitor.nowMicros();
         String outcome = "ok";
         long latestOdometryTimestamp = -1L;
         long priorOdometryTimestamp = -1L;
@@ -755,9 +726,7 @@ public class PoseEstimatorSubsystem extends SubsystemBase {
         if (!Double.isFinite(lookaheadSeconds) || lookaheadSeconds < 0.0) {
             outcome = "invalidLookahead";
             out.setInvalid();
-            boolean result = printSlowPredictionAndReturn(
-                    predictionStartMicros,
-                    lookaheadSeconds,
+            boolean result = finalizePredictionAndReturn(
                     outcome,
                     latestOdometryTimestamp,
                     priorOdometryTimestamp,
@@ -770,9 +739,7 @@ public class PoseEstimatorSubsystem extends SubsystemBase {
         if (odometryHistory.size() < 2) {
             outcome = "historyTooShort";
             out.setInvalid();
-            boolean result = printSlowPredictionAndReturn(
-                    predictionStartMicros,
-                    lookaheadSeconds,
+            boolean result = finalizePredictionAndReturn(
                     outcome,
                     latestOdometryTimestamp,
                     priorOdometryTimestamp,
@@ -819,9 +786,7 @@ public class PoseEstimatorSubsystem extends SubsystemBase {
         if (timeBetweenLatestAndPriorOdometry == 0) {
             outcome = "duplicateTimestamp";
             out.setInvalid();
-            boolean result = printSlowPredictionAndReturn(
-                    predictionStartMicros,
-                    lookaheadSeconds,
+            boolean result = finalizePredictionAndReturn(
                     outcome,
                     latestOdometryTimestamp,
                     priorOdometryTimestamp,
@@ -834,9 +799,7 @@ public class PoseEstimatorSubsystem extends SubsystemBase {
         if (timeBetweenLatestAndPriorOdometry > MAX_PREDICTION_ODOMETRY_GAP_MICROS) {
             outcome = "odometryGap";
             out.setInvalid();
-            boolean result = printSlowPredictionAndReturn(
-                    predictionStartMicros,
-                    lookaheadSeconds,
+            boolean result = finalizePredictionAndReturn(
                     outcome,
                     latestOdometryTimestamp,
                     priorOdometryTimestamp,
@@ -882,9 +845,7 @@ public class PoseEstimatorSubsystem extends SubsystemBase {
                 vyMetersPerSecond,
                 omegaRadiansPerSecond,
                 predictionTimestampMicros);
-        boolean result = printSlowPredictionAndReturn(
-                predictionStartMicros,
-                lookaheadSeconds,
+        boolean result = finalizePredictionAndReturn(
                 outcome,
                 latestOdometryTimestamp,
                 priorOdometryTimestamp,
@@ -977,9 +938,7 @@ public class PoseEstimatorSubsystem extends SubsystemBase {
                 timeBetweenLatestAndPriorOdometry;
     }
 
-    private boolean printSlowPredictionAndReturn(
-            long predictionStartMicros,
-            double lookaheadSeconds,
+    private boolean finalizePredictionAndReturn(
             String outcome,
             long latestOdometryTimestamp,
             long priorOdometryTimestamp,
@@ -992,21 +951,6 @@ public class PoseEstimatorSubsystem extends SubsystemBase {
                 priorOdometryTimestamp,
                 timeSinceLatestOdometry,
                 timeBetweenLatestAndPriorOdometry);
-        long totalMicros = SlowCallMonitor.nowMicros() - predictionStartMicros;
-        if (SlowCallMonitor.isSlow(totalMicros, SLOW_PREDICTION_THRESHOLD_MS)) {
-            SlowCallMonitor.print(
-                    "PoseEstimatorSubsystem.getPredictedFusedState",
-                    totalMicros,
-                    String.format(
-                            "outcome=%s lookahead=%.3f s historySize=%d latestTs=%d priorTs=%d sinceLatest=%d us dt=%d us",
-                            outcome,
-                            lookaheadSeconds,
-                            odometryHistory.size(),
-                            latestOdometryTimestamp,
-                            priorOdometryTimestamp,
-                            timeSinceLatestOdometry,
-                            timeBetweenLatestAndPriorOdometry));
-        }
         return returnValue;
     }
 }

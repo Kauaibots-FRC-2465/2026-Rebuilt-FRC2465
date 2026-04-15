@@ -7,6 +7,9 @@
     {
       "name": "WLED",
       "path": "../Subsystems/WLED"
+    },
+    {
+      "path": "../Utilities"
     }
   ],
   "settings": {

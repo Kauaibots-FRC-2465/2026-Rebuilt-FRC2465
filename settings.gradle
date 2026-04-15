@@ -34,3 +34,9 @@ includeBuild("../Subsystems/WLED") {
         substitute(module("frc.kauaibots.subsystems:wled")).using(project(":"))
     }
 }
+
+includeBuild("../Utilities") {
+    dependencySubstitution {
+        substitute(module("frc.kauaibots.utilities:utilities")).using(project(":"))
+    }
+}

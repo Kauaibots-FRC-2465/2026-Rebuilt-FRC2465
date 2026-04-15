@@ -5,7 +5,7 @@ import java.util.function.DoubleSupplier;
 
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import frc.robot.OverrideCommand;
+import frc.kauaibots.utilities.OverrideCommand;
 
 /**
  * Aggregate subsystem for the coordinated shooter flywheels.

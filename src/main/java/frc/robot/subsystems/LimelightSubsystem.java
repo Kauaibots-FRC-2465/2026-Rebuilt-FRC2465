@@ -13,14 +13,9 @@ import edu.wpi.first.units.measure.Time;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.LimelightHelpers;
 import frc.robot.LimelightHelpers.PoseEstimate;
-import frc.robot.utility.SlowCallMonitor;
 
 public class LimelightSubsystem extends SubsystemBase {
     private static final String LIMELIGHT_NAME = "limelight";
-    private static final double SLOW_PERIODIC_THRESHOLD_MS = 4.0;
-    private static final double SLOW_STDDEVS_THRESHOLD_MS = 2.0;
-    private static final double SLOW_ORIENTATION_THRESHOLD_MS = 1.0;
-    private static final double SLOW_POSE_FETCH_THRESHOLD_MS = 2.0;
     private static final int MT1_BOOTSTRAP_REQUIRED_CONSISTENT_FRAMES = 3;
     private static final double MT1_BOOTSTRAP_MAX_TRANSLATION_DELTA_METERS = 0.35;
     private static final double MT1_BOOTSTRAP_MAX_HEADING_DELTA_DEGREES = 10.0;
@@ -97,20 +92,11 @@ public class LimelightSubsystem extends SubsystemBase {
 
     @Override
     public void periodic() {
-        long periodicStartMicros = SlowCallMonitor.nowMicros();
-        long stddevsMicros = 0L;
-        long orientationMicros = 0L;
-        long poseFetchMicros = 0L;
-        boolean frameChanged = false;
-        boolean poseChanged = false;
-
         double heartbeat = LimelightHelpers.getLimelightNTDouble(LIMELIGHT_NAME, "hb");
         if (Double.compare(heartbeat, lastHeartbeat) != 0) {
-            frameChanged = true;
             lastHeartbeat = heartbeat;
 
             if (useMT2) {
-                long orientationStartMicros = SlowCallMonitor.nowMicros();
                 double headingDegrees = externalHeadingDegreesSupplier.getAsDouble();
                 LimelightHelpers.setRobotOrientation(
                         LIMELIGHT_NAME,
@@ -120,10 +106,8 @@ public class LimelightSubsystem extends SubsystemBase {
                         0,
                         0,
                         0);
-                orientationMicros = SlowCallMonitor.nowMicros() - orientationStartMicros;
             }
 
-            long poseFetchStartMicros = SlowCallMonitor.nowMicros();
             PoseEstimate fetchedPoseEstimate;
             boolean mt1SeededThisFrame = false;
             if (useMT2) {
@@ -147,17 +131,13 @@ public class LimelightSubsystem extends SubsystemBase {
                 fetchedPoseEstimate = LimelightHelpers.getBotPoseEstimate_wpiBlue(LIMELIGHT_NAME);
             }
             currentPoseEstimate = fetchedPoseEstimate;
-            poseFetchMicros = SlowCallMonitor.nowMicros() - poseFetchStartMicros;
 
             if (currentPoseEstimate != null
                     && Double.compare(currentPoseEstimate.timestampSeconds, lastProcessedPoseTimestampSeconds) != 0) {
-                poseChanged = true;
                 lastProcessedPoseTimestampSeconds = currentPoseEstimate.timestampSeconds;
 
                 // MegaTag Standard Deviations [0=MT1x, 1=MT1y, 2=MT1z, 3=MT1roll, 4=MT1pitch, 5=MT1Yaw, 6=MT2x, 7=MT2y, 8=MT2z, 9=MT2roll, 10=MT2pitch, 11=MT2yaw]
-                long stddevsStartMicros = SlowCallMonitor.nowMicros();
                 double[] stddevs = LimelightHelpers.getLimelightNTDoubleArray(LIMELIGHT_NAME, "stddevs");
-                stddevsMicros = SlowCallMonitor.nowMicros() - stddevsStartMicros;
 
                 if (!useMT2 && stddevs.length >= 6) {
                     xDeviation = stddevs[0];
@@ -169,25 +149,6 @@ public class LimelightSubsystem extends SubsystemBase {
                     yawDeviation = Math.toRadians(stddevs[11]);
                 }
             }
-        }
-
-        long totalMicros = SlowCallMonitor.nowMicros() - periodicStartMicros;
-        if (SlowCallMonitor.isSlow(totalMicros, SLOW_PERIODIC_THRESHOLD_MS)
-                || SlowCallMonitor.isSlow(stddevsMicros, SLOW_STDDEVS_THRESHOLD_MS)
-                || SlowCallMonitor.isSlow(orientationMicros, SLOW_ORIENTATION_THRESHOLD_MS)
-                || SlowCallMonitor.isSlow(poseFetchMicros, SLOW_POSE_FETCH_THRESHOLD_MS)) {
-            SlowCallMonitor.print(
-                    "LimelightSubsystem.periodic",
-                    totalMicros,
-                    String.format(
-                            "stddevs=%.3f ms setOrientation=%.3f ms poseFetch=%.3f ms useMT2=%s frameChanged=%s poseChanged=%s poseNull=%s",
-                            SlowCallMonitor.toMillis(stddevsMicros),
-                            SlowCallMonitor.toMillis(orientationMicros),
-                            SlowCallMonitor.toMillis(poseFetchMicros),
-                            Boolean.toString(useMT2),
-                            Boolean.toString(frameChanged),
-                            Boolean.toString(poseChanged),
-                            Boolean.toString(currentPoseEstimate == null)));
         }
     }
 

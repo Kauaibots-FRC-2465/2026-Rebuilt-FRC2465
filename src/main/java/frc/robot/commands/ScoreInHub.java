@@ -21,7 +21,6 @@ import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.PoseEstimatorSubsystem;
 import frc.robot.subsystems.ShooterSubsystem;
 import frc.robot.subsystems.SparkAnglePositionSubsystem;
-import frc.robot.utility.SlowCallMonitor;
 
 /**
  * Drives while solving a moving shot into the fixed hub target.
@@ -37,10 +36,6 @@ import frc.robot.utility.SlowCallMonitor;
  * MetersPerSecond, RadiansPerSecond, Ips, Seconds, Micros.
  */
 public class ScoreInHub extends Command {
-    private static final double SLOW_EXECUTE_THRESHOLD_MS = 8.0;
-    private static final double SLOW_PREDICTION_THRESHOLD_MS = 4.0;
-    private static final double SLOW_SOLVER_THRESHOLD_MS = 5.0;
-    private static final double SLOW_SET_CONTROL_THRESHOLD_MS = 2.0;
     private static final double TRANSIENT_SOLUTION_HOLD_SECONDS = 0.25;
     private static final double MAX_ACTIVE_TRANSLATIONAL_SPEED_METERS_PER_SECOND = 0.5;
     private static final double RADIAL_SPEED_LIMIT_VIABLE_MARGIN = 0.90;
@@ -129,22 +124,11 @@ public class ScoreInHub extends Command {
 
     @Override
     public void execute() {
-        long executeStartMicros = SlowCallMonitor.nowMicros();
-        long predictionMicros = 0L;
-        long solutionMicros = 0L;
-        long setControlMicros = 0L;
         Translation2d targetTranslationFldMeters = getTargetTranslationFldMeters();
 
         SwerveRequest requestedDrive = driveRequestSupplier.get();
         if (!(requestedDrive instanceof SwerveRequest.FieldCentric fieldCentricRequestDrv)) {
             drivetrain.setControl(requestedDrive);
-            long totalMicros = SlowCallMonitor.nowMicros() - executeStartMicros;
-            if (SlowCallMonitor.isSlow(totalMicros, SLOW_EXECUTE_THRESHOLD_MS)) {
-                SlowCallMonitor.print(
-                        "ScoreInHub.execute",
-                        totalMicros,
-                        "fieldCentric=false");
-            }
             return;
         }
 
@@ -156,11 +140,9 @@ public class ScoreInHub extends Command {
         double limitedVelocityXDrvMetersPerSecond;
         double limitedVelocityYDrvMetersPerSecond;
 
-        long predictionStartMicros = SlowCallMonitor.nowMicros();
         if (!poseEstimator.getPredictedFusedState(
                 ShooterConstants.COMMANDED_SHOOTER_LOOKAHEAD_SECONDS,
                 futureStateFldMetersRadians)) {
-            predictionMicros = SlowCallMonitor.nowMicros() - predictionStartMicros;
             Translation2d currentRobotTranslationFldMeters = getCurrentRobotTranslationFldMeters();
             Translation2d fallbackVelocityFldMetersPerSecond = clampTowardHubTravelSpeed(
                     requestedVelocityFldMetersPerSecond,
@@ -186,21 +168,8 @@ public class ScoreInHub extends Command {
                                 .withVelocityX(limitedVelocityXDrvMetersPerSecond)
                                 .withVelocityY(limitedVelocityYDrvMetersPerSecond));
             }
-            long totalMicros = SlowCallMonitor.nowMicros() - executeStartMicros;
-            if (SlowCallMonitor.isSlow(totalMicros, SLOW_EXECUTE_THRESHOLD_MS)
-                    || SlowCallMonitor.isSlow(predictionMicros, SLOW_PREDICTION_THRESHOLD_MS)) {
-                SlowCallMonitor.print(
-                        "ScoreInHub.execute",
-                        totalMicros,
-                        String.format(
-                                "futureState=false holding=%s holdAge=%.3f s predict=%.3f ms",
-                                Boolean.toString(holdingLastSolution),
-                                getLatchedResolvedSolutionAgeSeconds(),
-                                SlowCallMonitor.toMillis(predictionMicros)));
-            }
             return;
         }
-        predictionMicros = SlowCallMonitor.nowMicros() - predictionStartMicros;
 
         Pose2d futureRobotPoseFldMetersRadians = new Pose2d(
                 futureStateFldMetersRadians.xMeters,
@@ -221,7 +190,6 @@ public class ScoreInHub extends Command {
         limitedVelocityXDrvMetersPerSecond = limitedVelocityDrvMetersPerSecond.getX();
         limitedVelocityYDrvMetersPerSecond = limitedVelocityDrvMetersPerSecond.getY();
         Rotation2d robotHeadingTargetFldRadians = preferredRobotHeadingFldRadians;
-        long solutionStartMicros = SlowCallMonitor.nowMicros();
         if (updateShooterSolution(targetTranslationFldMeters, preferredRobotHeadingFldRadians)) {
             robotHeadingTargetFldRadians = Rotation2d.fromDegrees(movingShotSolution.getRobotHeadingDegrees());
         } else if (shouldHoldLastResolvedAim()) {
@@ -229,31 +197,16 @@ public class ScoreInHub extends Command {
                     fieldCentricRequestDrv,
                     limitedVelocityXDrvMetersPerSecond,
                     limitedVelocityYDrvMetersPerSecond);
-            long totalMicros = SlowCallMonitor.nowMicros() - executeStartMicros;
-            solutionMicros = SlowCallMonitor.nowMicros() - solutionStartMicros;
-            if (SlowCallMonitor.isSlow(totalMicros, SLOW_EXECUTE_THRESHOLD_MS)
-                    || SlowCallMonitor.isSlow(solutionMicros, SLOW_SOLVER_THRESHOLD_MS)) {
-                SlowCallMonitor.print(
-                        "ScoreInHub.execute",
-                        totalMicros,
-                        String.format(
-                                "holdingLastSolution=true holdAge=%.3f s predict=%.3f ms solve=%.3f ms setControl=0.000 ms",
-                                getLatchedResolvedSolutionAgeSeconds(),
-                                SlowCallMonitor.toMillis(predictionMicros),
-                                SlowCallMonitor.toMillis(solutionMicros)));
-            }
             return;
         } else {
             applyNoSolutionShotCommand(
                     futureRobotPoseFldMetersRadians.getTranslation(),
                     targetTranslationFldMeters);
         }
-        solutionMicros = SlowCallMonitor.nowMicros() - solutionStartMicros;
         Rotation2d robotHeadingTargetDrvRadians = fieldHeadingToDriverHeading(
                 robotHeadingTargetFldRadians,
                 drivetrain.getDriverPerspectiveForward());
 
-        long setControlStartMicros = SlowCallMonitor.nowMicros();
         drivetrain.setControl(
                 facingAngleDrive
                         .withVelocityX(limitedVelocityXDrvMetersPerSecond)
@@ -266,22 +219,6 @@ public class ScoreInHub extends Command {
                         .withSteerRequestType(fieldCentricRequestDrv.SteerRequestType)
                         .withDesaturateWheelSpeeds(fieldCentricRequestDrv.DesaturateWheelSpeeds)
                         .withForwardPerspective(fieldCentricRequestDrv.ForwardPerspective));
-        setControlMicros = SlowCallMonitor.nowMicros() - setControlStartMicros;
-
-        long totalMicros = SlowCallMonitor.nowMicros() - executeStartMicros;
-        if (SlowCallMonitor.isSlow(totalMicros, SLOW_EXECUTE_THRESHOLD_MS)
-                || SlowCallMonitor.isSlow(predictionMicros, SLOW_PREDICTION_THRESHOLD_MS)
-                || SlowCallMonitor.isSlow(solutionMicros, SLOW_SOLVER_THRESHOLD_MS)
-                || SlowCallMonitor.isSlow(setControlMicros, SLOW_SET_CONTROL_THRESHOLD_MS)) {
-            SlowCallMonitor.print(
-                    "ScoreInHub.execute",
-                    totalMicros,
-                    String.format(
-                            "predict=%.3f ms solve=%.3f ms setControl=%.3f ms",
-                            SlowCallMonitor.toMillis(predictionMicros),
-                            SlowCallMonitor.toMillis(solutionMicros),
-                            SlowCallMonitor.toMillis(setControlMicros)));
-        }
     }
 
     @Override
@@ -302,16 +239,8 @@ public class ScoreInHub extends Command {
     private boolean updateShooterSolution(
             Translation2d targetTranslationFldMeters,
             Rotation2d preferredRobotHeadingFldRadians) {
-        long functionStartMicros = SlowCallMonitor.nowMicros();
         double minimumHoodAngleDegrees = verticalAim.getMinimumAngle().in(Degrees);
         double maximumHoodAngleDegrees = verticalAim.getMaximumAngle().in(Degrees);
-        double targetDistanceInches = Inches.convertFrom(
-                targetTranslationFldMeters.getDistance(
-                        new Translation2d(
-                                futureStateFldMetersRadians.xMeters,
-                                futureStateFldMetersRadians.yMeters)),
-                Meters);
-        long solverStartMicros = SlowCallMonitor.nowMicros();
         BallTrajectoryLookup.FixedFlywheelShotStatus fixedFlywheelStatus =
                 MovingShotMath.solveCommandedMovingShot(
                         verticalAim,
@@ -329,23 +258,10 @@ public class ScoreInHub extends Command {
                         idealMovingShotSolution,
                         movingShotSolution);
         if (fixedFlywheelStatus == BallTrajectoryLookup.FixedFlywheelShotStatus.NO_SOLUTION) {
-            long solverMicros = SlowCallMonitor.nowMicros() - solverStartMicros;
-            long totalMicros = SlowCallMonitor.nowMicros() - functionStartMicros;
-            if (SlowCallMonitor.isSlow(totalMicros, SLOW_SOLVER_THRESHOLD_MS)
-                    || SlowCallMonitor.isSlow(solverMicros, SLOW_SOLVER_THRESHOLD_MS)) {
-                SlowCallMonitor.print(
-                        "ScoreInHub.updateShooterSolution",
-                        totalMicros,
-                        String.format(
-                                "hasFinalSolution=false distance=%.1f in solveMovingShot=%.3f ms",
-                                targetDistanceInches,
-                                SlowCallMonitor.toMillis(solverMicros)));
-            }
             return false;
         }
 
         double idealFlywheelCommandIps = idealMovingShotSolution.getFlywheelCommandIps();
-        long solverMicros = SlowCallMonitor.nowMicros() - solverStartMicros;
         double commandedHoodAngleDegrees = MovingShotMath.getCommandedHoodAngleDegrees(
                 fixedFlywheelStatus,
                 minimumHoodAngleDegrees,
@@ -365,18 +281,6 @@ public class ScoreInHub extends Command {
                     commandedHoodAngleDegrees,
                     clampedTurretDeltaDegrees,
                     idealFlywheelCommandIps);
-        }
-        long totalMicros = SlowCallMonitor.nowMicros() - functionStartMicros;
-        if (SlowCallMonitor.isSlow(totalMicros, SLOW_SOLVER_THRESHOLD_MS)
-                || SlowCallMonitor.isSlow(solverMicros, SLOW_SOLVER_THRESHOLD_MS)) {
-            SlowCallMonitor.print(
-                    "ScoreInHub.updateShooterSolution",
-                    totalMicros,
-                    String.format(
-                            "status=%s distance=%.1f in solveMovingShot=%.3f ms",
-                            fixedFlywheelStatus,
-                            targetDistanceInches,
-                            SlowCallMonitor.toMillis(solverMicros)));
         }
         return true;
     }

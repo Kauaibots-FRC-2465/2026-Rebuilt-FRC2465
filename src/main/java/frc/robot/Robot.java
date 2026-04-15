@@ -10,9 +10,9 @@ import edu.wpi.first.wpilibj.TimedRobot;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.CommandScheduler;
+import frc.kauaibots.utilities.ThrottlePrint;
 import frc.robot.commands.BallTrajectoryLookup;
 import frc.robot.utility.GameplayDashboard;
-import frc.robot.utility.ThrottlePrint;
 
 public class Robot extends TimedRobot {
     private Command m_autonomousCommand;
