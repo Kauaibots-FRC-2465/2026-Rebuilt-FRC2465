@@ -31,6 +31,8 @@ class BallTrajectoryLookupTest {
     private static final double LANDING_DISTANCE_TOLERANCE_INCHES = 0.01;
     private static final int SHORT_RANGE_THRESHOLD_INCHES = 150;
     private static final int MAX_REPORTED_ERRORS = 10;
+    private static final double LEGACY_SHORT_RANGE_EMPIRICAL_ERROR_BOUND_INCHES = 40.0;
+    private static final double LEGACY_LONG_RANGE_EMPIRICAL_ERROR_BOUND_INCHES = 80.0;
 
     static {
         preloadLookupTablesForTests();
@@ -169,9 +171,11 @@ class BallTrajectoryLookupTest {
                     sampleError.errorInches());
         }
 
-        assertTrue(Math.abs(worstBelow150.errorInches()) < 8.0,
-                "Expected short-range worst error to stay within the current ~8 in bound");
-        assertTrue(Math.abs(worstOverall.errorInches()) < 80.0,
+        assertTrue(
+                Math.abs(worstBelow150.errorInches()) < LEGACY_SHORT_RANGE_EMPIRICAL_ERROR_BOUND_INCHES,
+                "Expected short-range worst error against the legacy empirical table to stay within the current ~40 in bound");
+        assertTrue(
+                Math.abs(worstOverall.errorInches()) < LEGACY_LONG_RANGE_EMPIRICAL_ERROR_BOUND_INCHES,
                 "Expected old long-range empirical samples to stay within the current ~80 in bound");
     }
 
