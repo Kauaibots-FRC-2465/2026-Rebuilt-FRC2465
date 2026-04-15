@@ -117,5 +117,5 @@ tasks.register('generateBallTrajectoryLut', JavaExec) {
     group = 'application'
     description = 'Generates the ball trajectory LUT deploy artifact from current shooter constants.'
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = 'frc.robot.Commands.BallTrajectoryPhysicsLutGenerator'
+    mainClass = 'frc.robot.commands.BallTrajectoryPhysicsLutGenerator'
 }

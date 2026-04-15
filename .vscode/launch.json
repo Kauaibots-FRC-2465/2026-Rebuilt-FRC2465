@@ -8,21 +8,21 @@
       "type": "java",
       "name": "BallTrajectoryPhysicsLutGenerator",
       "request": "launch",
-      "mainClass": "frc.robot.Commands.BallTrajectoryPhysicsLutGenerator",
+      "mainClass": "frc.robot.commands.BallTrajectoryPhysicsLutGenerator",
       "projectName": "Roborio Code"
     },
     {
       "type": "java",
       "name": "ShotAnalyzer",
       "request": "launch",
-      "mainClass": "frc.robot.Commands.ShotAnalyzer",
+      "mainClass": "frc.robot.commands.ShotAnalyzer",
       "projectName": "Roborio Code"
     },
     {
       "type": "java",
       "name": "ShooterInterpolator",
       "request": "launch",
-      "mainClass": "frc.robot.Commands.ShooterInterpolator",
+      "mainClass": "frc.robot.commands.ShooterInterpolator",
       "projectName": "Roborio Code"
     },
     {

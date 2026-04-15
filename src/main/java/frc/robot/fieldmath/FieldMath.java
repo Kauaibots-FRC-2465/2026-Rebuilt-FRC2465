@@ -8,7 +8,7 @@ import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
-import frc.robot.Commands.ShooterConstants;
+import frc.robot.commands.ShooterConstants;
 
 /**
  * Field-geometry helpers for alliance-relative targeting logic.

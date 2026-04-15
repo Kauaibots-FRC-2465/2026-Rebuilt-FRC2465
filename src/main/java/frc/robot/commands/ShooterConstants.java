@@ -1,4 +1,4 @@
-package frc.robot.Commands;
+package frc.robot.commands;
 
 public final class ShooterConstants {
     static final double[] COMMANDED_HOOD_ANGLE_CHANGES_DEGREES = {

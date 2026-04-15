@@ -56,16 +56,17 @@ import edu.wpi.first.wpilibj2.command.button.RobotModeTriggers;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine.Direction;
 import org.json.simple.parser.ParseException;
 
-import frc.robot.Commands.ScoreInHub;
-import frc.robot.Commands.SnowblowToAlliance;
-import frc.robot.Commands.SnowblowToAllianceWithOperatorAim;
-import frc.robot.Commands.Rebound;
-import frc.robot.Commands.DataCollectionCommand;
-import frc.robot.Commands.HoodRestPositionCharacterization;
-import frc.robot.Commands.HoodTimingCharacterization;
-import frc.robot.Commands.PathPlannerAutoAssist;
-import frc.robot.Commands.ShooterConstants;
-import frc.robot.Commands.TestShootingCommand;
+import frc.robot.commands.ScoreInHub;
+import frc.robot.commands.SnowblowToAlliance;
+import frc.robot.commands.SnowblowToAllianceWithOperatorAim;
+import frc.robot.commands.Rebound;
+import frc.robot.commands.DataCollectionCommand;
+import frc.robot.commands.HoodRestPositionCharacterization;
+import frc.robot.commands.HoodTimingCharacterization;
+import frc.robot.commands.PathPlannerAutoAssist;
+import frc.robot.commands.ShooterConstants;
+import frc.robot.commands.TestShootingCommand;
+import frc.robot.commands.WLEDPolicyCommand;
 import frc.robot.fieldmath.FieldMath;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
@@ -170,51 +171,16 @@ public class RobotContainer {
     
     private final BatteryMonitorSubsystem batteryMontior = new BatteryMonitorSubsystem();
     public final WLEDSubsystem wled = new WLEDSubsystem(WLED_CONFIG);
-    private final Command showLights = wled.showMarquee( Filesystem.getDeployDirectory().getAbsolutePath() + File.separator + "Sprite-0001.bmp");
-    private final Command showStatic = wled.showMarquee(Filesystem.getDeployDirectory().getAbsolutePath() + File.separator + "Sprite-0002.bmp");
-    private final Command show2465 = wled.showMarquee(Filesystem.getDeployDirectory().getAbsolutePath() + File.separator + "2465.bmp");
-    private final Command showBamPowZang = wled.showGIF(Filesystem.getDeployDirectory().getAbsolutePath() + File.separator + "bampowzang5.gif");
+    private final Command showLights =
+            wled.showBitmapAsMarquee(Filesystem.getDeployDirectory().getAbsolutePath() + File.separator + "Sprite-0001.bmp");
+    private final Command showStatic =
+            wled.showBitmapAsMarquee(Filesystem.getDeployDirectory().getAbsolutePath() + File.separator + "Sprite-0002.bmp");
+    private final Command show2465 =
+            wled.showBitmapAsMarquee(Filesystem.getDeployDirectory().getAbsolutePath() + File.separator + "2465.bmp");
+    private final Command showBamPowZang =
+            wled.showGif(Filesystem.getDeployDirectory().getAbsolutePath() + File.separator + "bampowzang5.gif");
 
-    private final String redAllianceMarqueePath =
-    Filesystem.getDeployDirectory().getAbsolutePath() + File.separator + "red.bmp";
-    private final String blueAllianceMarqueePath =
-    Filesystem.getDeployDirectory().getAbsolutePath() + File.separator + "blue.bmp";
-    private final WLEDSubsystem.PreparedPlaybackPackets redAlliancePlayback =
-    wled.prepareMarquee(redAllianceMarqueePath);
-    private final WLEDSubsystem.PreparedPlaybackPackets blueAlliancePlayback =
-    wled.prepareMarquee(blueAllianceMarqueePath);
-
-
-private Command showAllianceMarquee() {
-    return new OverrideCommand(wled) {
-        private DriverStation.Alliance lastAlliance;
-
-        @Override
-        public void initialize() {
-            lastAlliance = null;
-        }
-
-        @Override
-        public void execute() {
-            DriverStation.Alliance currentAlliance =
-                DriverStation.getAlliance().orElse(DriverStation.Alliance.Blue);
-
-            if (currentAlliance == lastAlliance) {
-                return;
-            }
-
-            wled.setActivePlayback(
-                currentAlliance == DriverStation.Alliance.Red
-                    ? redAlliancePlayback
-                    : blueAlliancePlayback
-            );
-
-            lastAlliance = currentAlliance;
-        }
-    }.ignoringDisable(true);
-}
-
-
+    private final Command allianceMarqueePolicy = new WLEDPolicyCommand(wled);
 
     public final PoseEstimatorSubsystem poseEstimatorSubsystem;
     public final PoseEstimatorSubsystem.Configuration poseEstimatorConfiguration = new PoseEstimatorSubsystem.Configuration();
@@ -539,7 +505,7 @@ private Command showAllianceMarquee() {
         // Note that X is defined as forward according to WPILib convention,
         // and Y is defined as to the left according to WPILib convention.
         //schedule(showLights);
-        wled.setDefaultCommand(showAllianceMarquee());
+        schedule(allianceMarqueePolicy);
         //schedule(show2465);
         drivetrain.setDefaultCommand(
             // Drivetrain will execute this command periodically

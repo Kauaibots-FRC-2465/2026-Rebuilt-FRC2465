@@ -1,4 +1,4 @@
-package frc.robot.Commands;
+package frc.robot.commands;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

@@ -1,4 +1,4 @@
-package frc.robot.Commands;
+package frc.robot.commands;
 
 public final class FlywheelBallExitInterpolator {
     private static final double EPSILON = 1e-3;
