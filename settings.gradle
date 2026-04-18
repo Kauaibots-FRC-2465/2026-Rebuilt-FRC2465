@@ -35,6 +35,12 @@ includeBuild("../Subsystems/WLED") {
     }
 }
 
+includeBuild("../Subsystems/PinpointSubystem") {
+    dependencySubstitution {
+        substitute(module("frc.kauaibots.subsystems:pinpoint")).using(project(":"))
+    }
+}
+
 includeBuild("../Utilities") {
     dependencySubstitution {
         substitute(module("frc.kauaibots.utilities:utilities")).using(project(":"))
