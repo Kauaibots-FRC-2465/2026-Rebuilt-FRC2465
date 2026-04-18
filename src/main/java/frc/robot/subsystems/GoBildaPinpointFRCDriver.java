@@ -569,7 +569,7 @@ public class GoBildaPinpointFRCDriver {
      * @param distanceUnit the unit for posX
      */
     public void setPosX(double posX, DistanceUnit distanceUnit){
-        writeFloat(X_POSITION, (float) Meters.of(posX).in(Millimeters));
+        writeFloat(X_POSITION, (float) distanceUnit.of(posX).in(Millimeters));
     }
 
     /**
@@ -580,7 +580,7 @@ public class GoBildaPinpointFRCDriver {
      * @param distanceUnit the unit for posY
      */
     public void setPosY(double posY, DistanceUnit distanceUnit){
-        writeFloat(Y_POSITION, (float) Meters.of(posY).in(Millimeters));
+        writeFloat(Y_POSITION, (float) distanceUnit.of(posY).in(Millimeters));
     }
 
     /**
