@@ -35,9 +35,27 @@ includeBuild("../Subsystems/WLED") {
     }
 }
 
-includeBuild("../Subsystems/PinpointSubystem") {
+includeBuild("../Subsystems/Limelight") {
+    dependencySubstitution {
+        substitute(module("frc.kauaibots.subsystems:limelight")).using(project(":"))
+    }
+}
+
+includeBuild("../Subsystems/BatteryMonitor") {
+    dependencySubstitution {
+        substitute(module("frc.kauaibots.subsystems:batterymonitor")).using(project(":"))
+    }
+}
+
+includeBuild("../Subsystems/Pinpoint") {
     dependencySubstitution {
         substitute(module("frc.kauaibots.subsystems:pinpoint")).using(project(":"))
+    }
+}
+
+includeBuild("../Subsystems/PoseEstimator") {
+    dependencySubstitution {
+        substitute(module("frc.kauaibots.subsystems:poseestimator")).using(project(":"))
     }
 }
 

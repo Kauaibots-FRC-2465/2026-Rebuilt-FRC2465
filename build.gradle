@@ -60,7 +60,10 @@ repositories {
 dependencies {
     implementation 'org.apache.commons:commons-math3:3.6.1'
     implementation 'frc.kauaibots.subsystems:wled'
+    implementation 'frc.kauaibots.subsystems:limelight'
+    implementation 'frc.kauaibots.subsystems:batterymonitor'
     implementation 'frc.kauaibots.subsystems:pinpoint'
+    implementation 'frc.kauaibots.subsystems:poseestimator'
     implementation 'frc.kauaibots.utilities:utilities'
     
     annotationProcessor wpi.java.deps.wpilibAnnotations()
@@ -99,7 +102,10 @@ wpi.sim.addDriverstation()
 // knows where to look for our Robot Class.
 jar {
     dependsOn gradle.includedBuild("WLED").task(":jar")
-    dependsOn gradle.includedBuild("PinpointSubystem").task(":jar")
+    dependsOn gradle.includedBuild("Limelight").task(":jar")
+    dependsOn gradle.includedBuild("BatteryMonitor").task(":jar")
+    dependsOn gradle.includedBuild("Pinpoint").task(":jar")
+    dependsOn gradle.includedBuild("PoseEstimator").task(":jar")
     dependsOn gradle.includedBuild("Utilities").task(":jar")
     from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }
     from sourceSets.main.allSource

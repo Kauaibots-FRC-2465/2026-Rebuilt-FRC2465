@@ -12,7 +12,16 @@
       "path": "../Utilities"
     },
     {
-      "path": "../Subsystems/PinpointSubystem"
+      "path": "../Subsystems/Pinpoint"
+    },
+    {
+      "path": "../Subsystems/PoseEstimator"
+    },
+    {
+      "path": "../Subsystems/BatteryMonitor"
+    },
+    {
+      "path": "../Subsystems/Limelight"
     }
   ],
   "settings": {

@@ -8,7 +8,7 @@ import java.util.Objects;
 import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Translation2d;
-import frc.robot.subsystems.PoseEstimatorSubsystem;
+import frc.kauaibots.subsystems.poseestimator.PoseEstimatorSubsystem;
 import frc.robot.subsystems.SparkAnglePositionSubsystem;
 
 final class MovingShotMath {

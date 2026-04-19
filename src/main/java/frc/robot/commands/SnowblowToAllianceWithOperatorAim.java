@@ -22,7 +22,7 @@ import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.fieldmath.FieldMath;
 import frc.robot.fieldmath.TravelWindowDirectionTracker;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
-import frc.robot.subsystems.PoseEstimatorSubsystem;
+import frc.kauaibots.subsystems.poseestimator.PoseEstimatorSubsystem;
 import frc.robot.subsystems.ShooterSubsystem;
 import frc.robot.subsystems.SparkAnglePositionSubsystem;
 import frc.robot.utility.TuningDashboard;

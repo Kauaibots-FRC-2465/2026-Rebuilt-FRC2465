@@ -70,18 +70,17 @@ import frc.robot.commands.WLEDPolicyCommand;
 import frc.robot.fieldmath.FieldMath;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
-import frc.robot.subsystems.BatteryMonitorSubsystem;
 import frc.robot.subsystems.IntakePositionSubsystem;
 import frc.robot.subsystems.KrakenFlywheelSubsystem;
-import frc.robot.subsystems.LimelightSubsystem;
-import frc.robot.subsystems.PoseEstimatorSubsystem;
 import frc.robot.subsystems.ShooterSubsystem;
 import frc.robot.subsystems.SparkAnglePositionSubsystem;
 import frc.robot.subsystems.SparkFollowerSubsystem;
 import frc.robot.subsystems.SwerveDrivetrainSubsystem;
 import frc.robot.utility.GameplayDashboard;
+import frc.kauaibots.subsystems.batterymonitor.BatteryMonitorSubsystem;
+import frc.kauaibots.subsystems.limelight.LimelightSubsystem;
+import frc.kauaibots.subsystems.poseestimator.PoseEstimatorSubsystem;
 import frc.kauaibots.subsystems.pinpoint.GoBildaPinpointFRCDriver;
-import frc.kauaibots.subsystems.pinpoint.PinpointConfig;
 import frc.kauaibots.subsystems.pinpoint.PinpointSubsystem;
 import frc.kauaibots.subsystems.wled.WLEDConfig;
 import frc.kauaibots.subsystems.wled.WLEDSubsystem;
@@ -118,13 +117,6 @@ public class RobotContainer {
     private static final double DRIVE_TUNING_LOW_SPEED_METERS_PER_SECOND = 1.0;
     private static final double DRIVE_TUNING_HIGH_SPEED_METERS_PER_SECOND = 2.0;
     private static final double DRIVE_TUNING_ROTATION_RADIANS_PER_SECOND = Math.PI / 2.0;
-    private static final PinpointConfig PINPOINT_CONFIG = new PinpointConfig(
-        -6.0625 /*y of x-forward pod*/,
-        -2.5 /*x of y-strafe pod*/,
-        Inch,
-        GoBildaPinpointFRCDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD,
-        GoBildaPinpointFRCDriver.EncoderDirection.FORWARD,
-        GoBildaPinpointFRCDriver.EncoderDirection.REVERSED);
     private static final WLEDConfig WLED_CONFIG = new WLEDConfig("10.24.65.13", 4048, 32, 16, 8);
 
     private static enum MotorData {
@@ -255,7 +247,13 @@ public class RobotContainer {
         poseEstimatorConfiguration.odoLongitudinalDeviationPerDistance =
         poseEstimatorConfiguration.odoLongitudinalDeviationPerRadian = 0.01;
 
-        pinpointSubsystem = new PinpointSubsystem(PINPOINT_CONFIG);
+        pinpointSubsystem = new PinpointSubsystem(
+            -6.0625 /*y of x-forward pod*/,
+            -2.5 /*x of y-strafe pod*/,
+            Inch,
+            GoBildaPinpointFRCDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD,
+            GoBildaPinpointFRCDriver.EncoderDirection.FORWARD,
+            GoBildaPinpointFRCDriver.EncoderDirection.REVERSED);
         poseEstimatorConfiguration.odometryPose = pinpointSubsystem.getPose2dSupplier();
         poseEstimatorConfiguration.odometryTimestamp = pinpointSubsystem.getTimestampSupplier();
         poseEstimatorConfiguration.odometryValid = pinpointSubsystem.getIsValidSupplier();
