@@ -3,7 +3,7 @@ Disabled dashboard/network-table telemetry to reduce loop overruns.
 Kept enabled because they appear driver-facing:
 - Pose/robotPose
 - Pose/.type
-- SubsystemStatus/PinpontStatus
+- SubsystemStatus/PinpointStatus
 
 Disabled as debug:
 - Tuning/HoodTuneAngleDegrees
