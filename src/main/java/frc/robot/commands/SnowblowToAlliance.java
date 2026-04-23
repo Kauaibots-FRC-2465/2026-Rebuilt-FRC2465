@@ -23,6 +23,7 @@ import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.fieldmath.FieldMath;
 import frc.robot.fieldmath.TravelWindowDirectionTracker;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
+import frc.robot.subsystems.SwerveDrivetrainSubsystem;
 import frc.kauaibots.subsystems.poseestimator.PoseEstimatorSubsystem;
 import frc.robot.subsystems.ShooterSubsystem;
 import frc.robot.subsystems.SparkAnglePositionSubsystem;
@@ -45,6 +46,7 @@ import frc.robot.utility.TuningDashboard;
  */
 public class SnowblowToAlliance extends Command {
     private final CommandSwerveDrivetrain drivetrain;
+    private final SwerveDrivetrainSubsystem drivetrainBehavior;
     private final PoseEstimatorSubsystem poseEstimator;
     private final SparkAnglePositionSubsystem horizontalAim;
     private final SparkAnglePositionSubsystem verticalAim;
@@ -86,12 +88,15 @@ public class SnowblowToAlliance extends Command {
 
     public SnowblowToAlliance(
             CommandSwerveDrivetrain drivetrain,
+            SwerveDrivetrainSubsystem drivetrainBehavior,
             PoseEstimatorSubsystem poseEstimator,
             SparkAnglePositionSubsystem horizontalAim,
             SparkAnglePositionSubsystem verticalAim,
             ShooterSubsystem shooter,
             Supplier<SwerveRequest> driveRequestSupplier) {
         this.drivetrain = Objects.requireNonNull(drivetrain, "drivetrain must not be null");
+        this.drivetrainBehavior =
+                Objects.requireNonNull(drivetrainBehavior, "drivetrainBehavior must not be null");
         this.poseEstimator = Objects.requireNonNull(poseEstimator, "poseEstimator must not be null");
         this.horizontalAim = Objects.requireNonNull(horizontalAim, "horizontalAim must not be null");
         this.verticalAim = Objects.requireNonNull(verticalAim, "verticalAim must not be null");
@@ -167,7 +172,7 @@ public class SnowblowToAlliance extends Command {
             robotHeadingTargetFldRadians = Rotation2d.fromDegrees(movingShotSolution.getRobotHeadingDegrees());
         }
         Rotation2d robotHeadingTargetDrvRadians =
-                robotHeadingTargetFldRadians.minus(drivetrain.getDriverPerspectiveForward());
+                robotHeadingTargetFldRadians.minus(drivetrainBehavior.getDriverPerspectiveForward());
 
         drivetrain.setControl(
                 facingAngleDrive

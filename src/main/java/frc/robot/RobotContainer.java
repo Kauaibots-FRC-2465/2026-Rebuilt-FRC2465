@@ -431,6 +431,7 @@ public class RobotContainer {
                 testController);
         testShootingCommand = new TestShootingCommand(
             drivetrain,
+            encapsulatedDrivetrain,
             poseEstimatorSubsystem,
             horizontalAim,
             verticalAim,
@@ -440,6 +441,7 @@ public class RobotContainer {
             this::getDriverDriveRequest);
         scoreInHubCommand = new ScoreInHub(
             drivetrain,
+            encapsulatedDrivetrain,
             poseEstimatorSubsystem,
             horizontalAim,
             verticalAim,
@@ -447,6 +449,7 @@ public class RobotContainer {
             this::getDriverDriveRequest);
         snowblowToAllianceWithOperatorAimCommand = new SnowblowToAllianceWithOperatorAim(
             drivetrain,
+            encapsulatedDrivetrain,
             poseEstimatorSubsystem,
             horizontalAim,
             verticalAim,
@@ -670,20 +673,20 @@ public class RobotContainer {
         driveTuningController.back().and(driveTuningController.x()).whileTrue(
                 drivetrain.sysIdDynamic(Direction.kReverse));
         driveTuningController.leftTrigger().and(driveTuningController.start()).whileTrue(
-                drivetrain.sysIdRotationQuasistatic(Direction.kForward));
+                encapsulatedDrivetrain.sysIdRotationQuasistatic(Direction.kForward));
         driveTuningController.leftTrigger().and(driveTuningController.back()).whileTrue(
-                drivetrain.sysIdRotationQuasistatic(Direction.kReverse));
+                encapsulatedDrivetrain.sysIdRotationQuasistatic(Direction.kReverse));
         driveTuningController.rightTrigger().and(driveTuningController.start()).whileTrue(
-                drivetrain.sysIdRotationDynamic(Direction.kForward));
+                encapsulatedDrivetrain.sysIdRotationDynamic(Direction.kForward));
         driveTuningController.rightTrigger().and(driveTuningController.back()).whileTrue(
-                drivetrain.sysIdRotationDynamic(Direction.kReverse));
+                encapsulatedDrivetrain.sysIdRotationDynamic(Direction.kReverse));
 
        //*  Seed the driver-perspective offset from the fused heading on left bumper press.
         driversController.leftBumper().onTrue(
             Commands.runOnce(() -> {
                 Pose2d fusedPose = poseEstimatorSubsystem.getFusedPoseSupplier().get();
                 if (fusedPose != null) {
-                    drivetrain.seedDriverPerspectiveToHeading(fusedPose.getRotation());
+                    encapsulatedDrivetrain.seedDriverPerspectiveToHeading(fusedPose.getRotation());
                 }
             })
         );

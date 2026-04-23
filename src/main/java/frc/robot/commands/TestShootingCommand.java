@@ -22,6 +22,7 @@ import frc.robot.fieldmath.FieldMath;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
 import frc.robot.subsystems.IntakePositionSubsystem;
 import frc.robot.subsystems.KrakenFlywheelSubsystem;
+import frc.robot.subsystems.SwerveDrivetrainSubsystem;
 import frc.kauaibots.subsystems.poseestimator.PoseEstimatorSubsystem;
 import frc.robot.subsystems.ShooterSubsystem;
 import frc.robot.subsystems.SparkAnglePositionSubsystem;
@@ -45,6 +46,7 @@ public class TestShootingCommand extends Command {
     private static final double INTAKE_HOLD_ANGLE_DEGREES = 90.0;
 
     private final CommandSwerveDrivetrain drivetrain;
+    private final SwerveDrivetrainSubsystem drivetrainBehavior;
     private final PoseEstimatorSubsystem poseEstimator;
     private final SparkAnglePositionSubsystem horizontalAim;
     private final SparkAnglePositionSubsystem verticalAim;
@@ -74,6 +76,7 @@ public class TestShootingCommand extends Command {
 
     public TestShootingCommand(
             CommandSwerveDrivetrain drivetrain,
+            SwerveDrivetrainSubsystem drivetrainBehavior,
             PoseEstimatorSubsystem poseEstimator,
             SparkAnglePositionSubsystem horizontalAim,
             SparkAnglePositionSubsystem verticalAim,
@@ -82,6 +85,8 @@ public class TestShootingCommand extends Command {
             KrakenFlywheelSubsystem intakeDrive,
             Supplier<SwerveRequest> driveRequestSupplier) {
         this.drivetrain = Objects.requireNonNull(drivetrain, "drivetrain must not be null");
+        this.drivetrainBehavior =
+                Objects.requireNonNull(drivetrainBehavior, "drivetrainBehavior must not be null");
         this.poseEstimator = Objects.requireNonNull(poseEstimator, "poseEstimator must not be null");
         this.horizontalAim = Objects.requireNonNull(horizontalAim, "horizontalAim must not be null");
         this.verticalAim = Objects.requireNonNull(verticalAim, "verticalAim must not be null");
@@ -267,7 +272,7 @@ public class TestShootingCommand extends Command {
 
         Translation2d velocityFldMetersPerSecond = new Translation2d(
                 fieldCentricRequestDrv.VelocityX,
-                fieldCentricRequestDrv.VelocityY).rotateBy(drivetrain.getDriverPerspectiveForward());
+                fieldCentricRequestDrv.VelocityY).rotateBy(drivetrainBehavior.getDriverPerspectiveForward());
         lastTravelVectorFldMeters = FieldMath.updateLastDriveDirection(
                 velocityFldMetersPerSecond,
                 lastTravelVectorFldMeters);
@@ -340,7 +345,8 @@ public class TestShootingCommand extends Command {
         }
 
         Rotation2d robotHeadingTargetDrvRadians =
-                Rotation2d.fromDegrees(robotHeadingFldDegrees).minus(drivetrain.getDriverPerspectiveForward());
+                Rotation2d.fromDegrees(robotHeadingFldDegrees).minus(
+                        drivetrainBehavior.getDriverPerspectiveForward());
         drivetrain.setControl(
                 facingAngleDrive
                         .withVelocityX(fieldCentricRequestDrv.VelocityX)

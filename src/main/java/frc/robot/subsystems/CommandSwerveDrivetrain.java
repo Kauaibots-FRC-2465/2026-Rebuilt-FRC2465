@@ -1,7 +1,5 @@
-package frc.robot.subsystems;//
+package frc.robot.subsystems;
 
-import static edu.wpi.first.units.Units.Microseconds;
-import static edu.wpi.first.units.Units.Seconds;
 import static edu.wpi.first.units.Units.*;
 
 import java.util.Optional;
@@ -18,17 +16,15 @@ import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.numbers.N1;
 import edu.wpi.first.math.numbers.N3;
-import edu.wpi.first.units.measure.Time;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj.Notifier;
 import edu.wpi.first.wpilibj.RobotController;
-import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Subsystem;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
+
 import frc.robot.generated.TunerConstants.TunerSwerveDrivetrain;
-import frc.kauaibots.utilities.ThrottlePrint;
 
 /**
  * Class that extends the Phoenix 6 SwerveDrivetrain class and implements
@@ -46,8 +42,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
     private static final Rotation2d kBlueAlliancePerspectiveRotation = Rotation2d.kZero;
     /* Red alliance sees forward as 180 degrees (toward blue alliance wall) */
     private static final Rotation2d kRedAlliancePerspectiveRotation = Rotation2d.k180deg;
-    /* Driver-requested offset from the alliance forward direction */
-    private Rotation2d m_driverPerspectiveOffset = Rotation2d.kZero;
     /* Keep track if we've ever applied the operator perspective before or not */
     private boolean m_hasAppliedOperatorPerspective = false;
 
@@ -71,9 +65,8 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
             this
         )
     );
-    
+
     /* SysId routine for characterizing steer. This is used to find PID gains for the steer motors. */
-    @SuppressWarnings("unused")
     private final SysIdRoutine m_sysIdRoutineSteer = new SysIdRoutine(
         new SysIdRoutine.Config(
             null,        // Use default ramp rate (1 V/s)
@@ -94,8 +87,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
      * This is used to find PID gains for the FieldCentricFacingAngle HeadingController.
      * See the documentation of SwerveRequest.SysIdSwerveRotation for info on importing the log to SysId.
      */
-    @SuppressWarnings("unused")
-    private final SysIdRoutine m_sysIdRoutineRotation = new SysIdRoutine(
+    protected final SysIdRoutine m_sysIdRoutineRotation = new SysIdRoutine(
         new SysIdRoutine.Config(
             /* This is in radians per second², but SysId only supports "volts per second" */
             Volts.of(Math.PI / 6).per(Second),
@@ -119,14 +111,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
 
     /* The SysId routine to test */
     private SysIdRoutine m_sysIdRoutineToApply = m_sysIdRoutineTranslation;
-
-    private static double fpgaMicrosecondsToSeconds(double fpgaTimestampMicroseconds) {
-        return Seconds.convertFrom(fpgaTimestampMicroseconds, Microseconds);
-    }
-
-    private static double fpgaTimestampToCurrentTime(Time fpgaTimestamp) {
-        return Utils.fpgaToCurrentTime(fpgaTimestamp.in(Seconds));
-    }
 
     /**
      * Constructs a CTRE SwerveDrivetrain using the specified constants.
@@ -236,14 +220,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         return m_sysIdRoutineToApply.dynamic(direction);
     }
 
-    public Command sysIdRotationQuasistatic(SysIdRoutine.Direction direction) {
-        return m_sysIdRoutineRotation.quasistatic(direction);
-    }
-
-    public Command sysIdRotationDynamic(SysIdRoutine.Direction direction) {
-        return m_sysIdRoutineRotation.dynamic(direction);
-    }
-
     @Override
     public void periodic() {
         /*
@@ -254,43 +230,15 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
          * This ensures driving behavior doesn't change until an explicit disable event occurs during testing.
          */
         if (!m_hasAppliedOperatorPerspective || DriverStation.isDisabled()) {
-            applyDriverPerspectiveForward();
+            DriverStation.getAlliance().ifPresent(allianceColor -> {
+                setOperatorPerspectiveForward(
+                    allianceColor == Alliance.Red
+                        ? kRedAlliancePerspectiveRotation
+                        : kBlueAlliancePerspectiveRotation
+                );
+                m_hasAppliedOperatorPerspective = true;
+            });
         }
-    }
-
-    private Rotation2d getAlliancePerspectiveForward() {
-        return DriverStation.getAlliance()
-                .map(allianceColor ->
-                        allianceColor == Alliance.Red
-                                ? kRedAlliancePerspectiveRotation
-                                : kBlueAlliancePerspectiveRotation)
-                .orElse(kBlueAlliancePerspectiveRotation);
-    }
-
-    private void applyDriverPerspectiveForward() {
-        setOperatorPerspectiveForward(getAlliancePerspectiveForward().plus(m_driverPerspectiveOffset));
-        m_hasAppliedOperatorPerspective = true;
-    }
-
-    public void setDriverPerspectiveOffset(Rotation2d offset) {
-        m_driverPerspectiveOffset = offset;
-        applyDriverPerspectiveForward();
-    }
-
-    public Rotation2d getDriverPerspectiveOffset() {
-        return m_driverPerspectiveOffset;
-    }
-
-    public Rotation2d getDriverPerspectiveForward() {
-        return getAlliancePerspectiveForward().plus(m_driverPerspectiveOffset);
-    }
-
-    public void seedDriverPerspectiveToHeading(Rotation2d fieldHeading) {
-        if (fieldHeading == null) {
-            return;
-        }
-        m_driverPerspectiveOffset = fieldHeading.minus(getAlliancePerspectiveForward());
-        applyDriverPerspectiveForward();
     }
 
     private void startSimThread() {
@@ -317,13 +265,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
      */
     @Override
     public void addVisionMeasurement(Pose2d visionRobotPoseMeters, double timestampSeconds) {
-        super.addVisionMeasurement(
-                visionRobotPoseMeters,
-                Utils.fpgaToCurrentTime(fpgaMicrosecondsToSeconds(timestampSeconds)));
-    }
-
-    public void addVisionMeasurement(Pose2d visionRobotPoseMeters, Time fpgaTimestamp) {
-        super.addVisionMeasurement(visionRobotPoseMeters, fpgaTimestampToCurrentTime(fpgaTimestamp));
+        super.addVisionMeasurement(visionRobotPoseMeters, Utils.fpgaToCurrentTime(timestampSeconds));
     }
 
     /**
@@ -345,21 +287,7 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
         double timestampSeconds,
         Matrix<N3, N1> visionMeasurementStdDevs
     ) {
-        super.addVisionMeasurement(
-                visionRobotPoseMeters,
-                Utils.fpgaToCurrentTime(fpgaMicrosecondsToSeconds(timestampSeconds)),
-                visionMeasurementStdDevs);
-    }
-
-    public void addVisionMeasurement(
-        Pose2d visionRobotPoseMeters,
-        Time fpgaTimestamp,
-        Matrix<N3, N1> visionMeasurementStdDevs
-    ) {
-        super.addVisionMeasurement(
-                visionRobotPoseMeters,
-                fpgaTimestampToCurrentTime(fpgaTimestamp),
-                visionMeasurementStdDevs);
+        super.addVisionMeasurement(visionRobotPoseMeters, Utils.fpgaToCurrentTime(timestampSeconds), visionMeasurementStdDevs);
     }
 
     /**
@@ -370,10 +298,6 @@ public class CommandSwerveDrivetrain extends TunerSwerveDrivetrain implements Su
      */
     @Override
     public Optional<Pose2d> samplePoseAt(double timestampSeconds) {
-        return super.samplePoseAt(Utils.fpgaToCurrentTime(fpgaMicrosecondsToSeconds(timestampSeconds)));
-    }
-
-    public Optional<Pose2d> samplePoseAt(Time fpgaTimestamp) {
-        return super.samplePoseAt(fpgaTimestampToCurrentTime(fpgaTimestamp));
+        return super.samplePoseAt(Utils.fpgaToCurrentTime(timestampSeconds));
     }
 }

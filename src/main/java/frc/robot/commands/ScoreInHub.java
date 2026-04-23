@@ -18,6 +18,7 @@ import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.fieldmath.FieldMath;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
+import frc.robot.subsystems.SwerveDrivetrainSubsystem;
 import frc.kauaibots.subsystems.poseestimator.PoseEstimatorSubsystem;
 import frc.robot.subsystems.ShooterSubsystem;
 import frc.robot.subsystems.SparkAnglePositionSubsystem;
@@ -69,6 +70,7 @@ public class ScoreInHub extends Command {
     }
 
     private final CommandSwerveDrivetrain drivetrain;
+    private final SwerveDrivetrainSubsystem drivetrainBehavior;
     private final PoseEstimatorSubsystem poseEstimator;
     private final SparkAnglePositionSubsystem horizontalAim;
     private final SparkAnglePositionSubsystem verticalAim;
@@ -95,12 +97,15 @@ public class ScoreInHub extends Command {
 
     public ScoreInHub(
             CommandSwerveDrivetrain drivetrain,
+            SwerveDrivetrainSubsystem drivetrainBehavior,
             PoseEstimatorSubsystem poseEstimator,
             SparkAnglePositionSubsystem horizontalAim,
             SparkAnglePositionSubsystem verticalAim,
             ShooterSubsystem shooter,
             Supplier<SwerveRequest> driveRequestSupplier) {
         this.drivetrain = Objects.requireNonNull(drivetrain, "drivetrain must not be null");
+        this.drivetrainBehavior =
+                Objects.requireNonNull(drivetrainBehavior, "drivetrainBehavior must not be null");
         this.poseEstimator = Objects.requireNonNull(poseEstimator, "poseEstimator must not be null");
         this.horizontalAim = Objects.requireNonNull(horizontalAim, "horizontalAim must not be null");
         this.verticalAim = Objects.requireNonNull(verticalAim, "verticalAim must not be null");
@@ -205,7 +210,7 @@ public class ScoreInHub extends Command {
         }
         Rotation2d robotHeadingTargetDrvRadians = fieldHeadingToDriverHeading(
                 robotHeadingTargetFldRadians,
-                drivetrain.getDriverPerspectiveForward());
+                drivetrainBehavior.getDriverPerspectiveForward());
 
         drivetrain.setControl(
                 facingAngleDrive
@@ -380,7 +385,7 @@ public class ScoreInHub extends Command {
         recordPreviousCycleTargets(lastResolvedHoodAngleDegrees, lastResolvedFlywheelCommandIps);
         Rotation2d robotHeadingTargetDrvRadians = fieldHeadingToDriverHeading(
                 lastResolvedRobotHeadingTargetFldRadians,
-                drivetrain.getDriverPerspectiveForward());
+                drivetrainBehavior.getDriverPerspectiveForward());
         drivetrain.setControl(
                 facingAngleDrive
                         .withVelocityX(velocityXDrvMetersPerSecond)
@@ -586,13 +591,13 @@ public class ScoreInHub extends Command {
     private Translation2d driverVelocityToFieldVelocity(Translation2d velocityDrvMetersPerSecond) {
         return driverVelocityToFieldVelocity(
                 velocityDrvMetersPerSecond,
-                drivetrain.getDriverPerspectiveForward());
+                drivetrainBehavior.getDriverPerspectiveForward());
     }
 
     private Translation2d fieldVelocityToDriverVelocity(Translation2d velocityFldMetersPerSecond) {
         return fieldVelocityToDriverVelocity(
                 velocityFldMetersPerSecond,
-                drivetrain.getDriverPerspectiveForward());
+                drivetrainBehavior.getDriverPerspectiveForward());
     }
 
     static Translation2d driverVelocityToFieldVelocity(

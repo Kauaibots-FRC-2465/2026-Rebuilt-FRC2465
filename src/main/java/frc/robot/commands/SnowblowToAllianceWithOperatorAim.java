@@ -22,6 +22,7 @@ import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.fieldmath.FieldMath;
 import frc.robot.fieldmath.TravelWindowDirectionTracker;
 import frc.robot.subsystems.CommandSwerveDrivetrain;
+import frc.robot.subsystems.SwerveDrivetrainSubsystem;
 import frc.kauaibots.subsystems.poseestimator.PoseEstimatorSubsystem;
 import frc.robot.subsystems.ShooterSubsystem;
 import frc.robot.subsystems.SparkAnglePositionSubsystem;
@@ -56,6 +57,7 @@ public class SnowblowToAllianceWithOperatorAim extends Command {
     private static final String STOP_REASON_FINISHED = "FINISHED";
 
     private final CommandSwerveDrivetrain drivetrain;
+    private final SwerveDrivetrainSubsystem drivetrainBehavior;
     private final PoseEstimatorSubsystem poseEstimator;
     private final SparkAnglePositionSubsystem horizontalAim;
     private final SparkAnglePositionSubsystem verticalAim;
@@ -130,6 +132,7 @@ public class SnowblowToAllianceWithOperatorAim extends Command {
 
     public SnowblowToAllianceWithOperatorAim(
             CommandSwerveDrivetrain drivetrain,
+            SwerveDrivetrainSubsystem drivetrainBehavior,
             PoseEstimatorSubsystem poseEstimator,
             SparkAnglePositionSubsystem horizontalAim,
             SparkAnglePositionSubsystem verticalAim,
@@ -137,6 +140,8 @@ public class SnowblowToAllianceWithOperatorAim extends Command {
             Supplier<SwerveRequest> driveRequestSupplier,
             Supplier<Translation2d> targetTranslationFldMetersSupplier) {
         this.drivetrain = Objects.requireNonNull(drivetrain, "drivetrain must not be null");
+        this.drivetrainBehavior =
+                Objects.requireNonNull(drivetrainBehavior, "drivetrainBehavior must not be null");
         this.poseEstimator = Objects.requireNonNull(poseEstimator, "poseEstimator must not be null");
         this.horizontalAim = Objects.requireNonNull(horizontalAim, "horizontalAim must not be null");
         this.verticalAim = Objects.requireNonNull(verticalAim, "verticalAim must not be null");
@@ -345,7 +350,7 @@ public class SnowblowToAllianceWithOperatorAim extends Command {
             publishFailureCounters();
         }
         Rotation2d robotHeadingTargetDrvRadians =
-                robotHeadingTargetFldRadians.minus(drivetrain.getDriverPerspectiveForward());
+                robotHeadingTargetFldRadians.minus(drivetrainBehavior.getDriverPerspectiveForward());
 
         drivetrain.setControl(
                 facingAngleDrive
